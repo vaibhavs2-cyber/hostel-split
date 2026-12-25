@@ -9,11 +9,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
+from app.guards import install_guards
 from app.routers import activity, auth, balances, bill_scan, expenses, export, groups, settlements
 
 settings = get_settings()
 app = FastAPI(title=settings.app_name, version="0.1.0")
 
+install_guards(app)
+# Added after the guards, so it wraps around them. Then a refusal has the CORS headers too, and the
+# web app can read the reason.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,

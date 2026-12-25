@@ -10,6 +10,7 @@ from app import bill_scan
 from app.bill_scan import BillReader, get_bill_reader, image_type, to_paise
 from app.config import Settings
 from app.main import app
+from app.rate_limit import SCAN_PER_USER
 from app.routers.bill_scan import MAX_PHOTO_BYTES
 
 JPEG = b"\xff\xd8\xff" + b"pretend photo"
@@ -176,6 +177,14 @@ def test_a_file_that_is_no_photo_is_not_sent_on(client, people, gemini):
 def test_a_huge_photo_is_not_sent_on(client, people, gemini):
     assert scan(client, people["Riya"], JPEG + b"x" * MAX_PHOTO_BYTES).status_code == 413
     assert gemini.requests == []
+
+
+def test_one_person_cannot_use_up_the_quota_for_everybody(client, people, gemini):
+    for _ in range(SCAN_PER_USER.tries):
+        assert scan(client, people["Riya"]).status_code == 200
+    assert scan(client, people["Riya"]).status_code == 429
+    assert len(gemini.requests) == SCAN_PER_USER.tries
+    assert scan(client, people["Aman"]).status_code == 200
 
 
 def test_image_types():

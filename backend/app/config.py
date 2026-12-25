@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(default_factory=lambda: secrets.token_hex(32), min_length=32)
     access_token_expire_minutes: int = Field(default=60 * 24, gt=0)
 
+    # The header in which the hosting service writes a visitor's real internet address. Leave it
+    # empty when there is no proxy in front: anybody could then send this header themselves.
+    client_address_header: str | None = None
+
     # Optional. With a key, people can scan a bill instead of typing it in. SecretStr shows up as
     # ********** when printed, so the key can't end up in a log by accident.
     gemini_api_key: SecretStr | None = None
