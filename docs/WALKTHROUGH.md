@@ -2186,8 +2186,11 @@ other sites from showing ours inside theirs and tricking people into clicking.
 The log of the live server showed that every request to Redis had failed since the first day online: "Connection closed
 by server". Nobody noticed, because the app then reads the database, exactly as designed.
 
-**The cause:** Upstash only accepts encrypted connections. Their address starts with `rediss://`, with a second s. With
+**The first cause:** Upstash only accepts encrypted connections. Their address starts with `rediss://`, with a second s. With
 `redis://` it hangs up. `config.py` now adds the missing s for every address at `upstash.io`.
+
+**The second cause** only showed once the first was gone: the password in `REDIS_URL` was wrong. After it was corrected on
+Render, the log said `Redis: connected`.
 
 **So that it can't stay hidden again:** `describe_redis` in `cache.py` writes one line when the server starts:
 `Redis: connected`, `Redis: not set up` or `Redis: NOT WORKING`. `main.py` calls it in `lifespan`, which FastAPI runs once
