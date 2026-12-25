@@ -2151,7 +2151,7 @@ other sites from showing ours inside theirs and tricking people into clicking.
 
 - `test_authorization.py` asks the app for all its endpoints. Each one must answer 401 without a login, and 404 to someone who
   isn't in the group. Only four endpoints are on the list of public ones.
-- `test_rate_limit.py` (15) and `test_guards.py` (8). A pretend clock tests the time window, and one test breaks Redis.
+- `test_rate_limit.py` (14) and `test_guards.py` (8). A pretend clock tests the time window, and one test breaks Redis.
 - All tests ran on PostgreSQL as well.
 - In a real browser, with the security headers switched on: 11 wrong logins, then login as someone else, the UPI code and the
   CSV download. The headers blocked nothing that the app needs.
