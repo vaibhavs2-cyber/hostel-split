@@ -7,7 +7,7 @@ import { addExpense, deleteExpense, editExpense, listExpenses } from "../api/exp
 import { errorText } from "../api/client";
 import type { Expense, ExpenseInput, GroupDetail } from "../api/types";
 import { useCurrentUser } from "../auth/authContext";
-import { Button, Card, ErrorMessage, LoadingMessage, RowButton } from "../components/ui";
+import { Button, Card, ErrorMessage, LoadError, LoadingMessage, RowButton } from "../components/ui";
 import { shortDate } from "../dates";
 import { useApiData } from "../hooks/useApiData";
 import { formatRupees, hundredthsToText } from "../money";
@@ -28,7 +28,7 @@ type Open = null | "scan" | { start: ExpenseDraft };
 export function ExpensesSection({ group, onChanged }: ExpensesSectionProps) {
   const me = useCurrentUser();
   const load = useCallback(() => listExpenses(group.id), [group.id]);
-  const [expenses, setExpenses] = useApiData(load);
+  const [expenses, setExpenses, reload] = useApiData(load);
   // If this can't be loaded, the scan button just stays hidden. Everything else works without it.
   const [features] = useApiData(getFeatures);
   const canScan = features.status === "ready" && features.data.bill_scan;
@@ -85,7 +85,7 @@ export function ExpensesSection({ group, onChanged }: ExpensesSectionProps) {
       )}
 
       {expenses.status === "loading" && <LoadingMessage>Loading expenses…</LoadingMessage>}
-      {expenses.status === "error" && <ErrorMessage>{expenses.message}</ErrorMessage>}
+      {expenses.status === "error" && <LoadError message={expenses.message} onRetry={reload} />}
       {expenses.status === "ready" && expenses.data.length === 0 && open === null && (
         <Card className="text-center text-slate-600">No expenses yet. Add the first one, like last night's dinner.</Card>
       )}

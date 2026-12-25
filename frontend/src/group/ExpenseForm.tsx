@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { errorText } from "../api/client";
 import type { ExpenseInput, SplitType, User } from "../api/types";
 import { useCurrentUser } from "../auth/authContext";
-import { Button, ErrorMessage, SelectField, TextField } from "../components/ui";
+import { Button, Choice, ErrorMessage, SelectField, TextField } from "../components/ui";
 import { checkDraft, splitHint, type ExpenseDraft, type TextByUser } from "./expenseDraft";
 import { capitalised, makeNameOf } from "./names";
 
@@ -86,18 +86,16 @@ export function ExpenseForm({ title, members, start, save, onCancel }: ExpenseFo
 
       <fieldset>
         <legend className="mb-1 text-sm font-medium text-slate-700">Split</legend>
-        <div className="flex flex-wrap gap-x-4 gap-y-1">
+        <div className="flex flex-wrap gap-x-4">
           {SPLIT_TYPES.map(({ type, label }) => (
-            <label key={type} className="flex items-center gap-2 py-1">
-              <input
-                type="radio"
-                name="split-type"
-                className="accent-teal-700"
-                checked={draft.splitType === type}
-                onChange={() => change({ splitType: type })}
-              />
-              {label}
-            </label>
+            <Choice
+              key={type}
+              type="radio"
+              name="split-type"
+              label={label}
+              checked={draft.splitType === type}
+              onChange={() => change({ splitType: type })}
+            />
           ))}
         </div>
       </fieldset>
@@ -160,15 +158,13 @@ function EqualFields({ members, nameOf, sharedBy, onChange }: EqualFieldsProps) 
     <fieldset>
       <legend className="mb-1 text-sm font-medium text-slate-700">Shared by</legend>
       {members.map((member) => (
-        <label key={member.id} className="flex items-center gap-2 py-1">
-          <input
-            type="checkbox"
-            className="h-4 w-4 accent-teal-700"
-            checked={sharedBy.includes(member.id)}
-            onChange={() => toggle(member.id)}
-          />
-          {capitalised(nameOf(member.id))}
-        </label>
+        <Choice
+          key={member.id}
+          type="checkbox"
+          label={capitalised(nameOf(member.id))}
+          checked={sharedBy.includes(member.id)}
+          onChange={() => toggle(member.id)}
+        />
       ))}
     </fieldset>
   );

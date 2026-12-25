@@ -6,7 +6,7 @@ import { errorText } from "../api/client";
 import { listSettlements, recordSettlement, undoSettlement } from "../api/settlements";
 import type { Balances, Debt, GroupDetail, Settlement, SettlementInput } from "../api/types";
 import { useCurrentUser } from "../auth/authContext";
-import { Button, Card, ErrorMessage, LoadingMessage, RowButton } from "../components/ui";
+import { Button, Card, ErrorMessage, LoadError, LoadingMessage, RowButton } from "../components/ui";
 import { shortDate } from "../dates";
 import { useApiData, type LoadState } from "../hooks/useApiData";
 import { formatRupees } from "../money";
@@ -25,7 +25,7 @@ interface SettleUpSectionProps {
 export function SettleUpSection({ group, balances, onChanged }: SettleUpSectionProps) {
   const me = useCurrentUser();
   const load = useCallback(() => listSettlements(group.id), [group.id]);
-  const [payments, setPayments] = useApiData(load);
+  const [payments, setPayments, reload] = useApiData(load);
   const [addingOther, setAddingOther] = useState(false);
 
   function updateList(change: (list: Settlement[]) => Settlement[]) {
@@ -72,7 +72,7 @@ export function SettleUpSection({ group, balances, onChanged }: SettleUpSectionP
       )}
 
       {payments.status === "loading" && <LoadingMessage>Loading payments…</LoadingMessage>}
-      {payments.status === "error" && <ErrorMessage>{payments.message}</ErrorMessage>}
+      {payments.status === "error" && <LoadError message={payments.message} onRetry={reload} />}
       {payments.status === "ready" && payments.data.length > 0 && (
         <div>
           <h3 className="mb-2 font-semibold">Payments so far</h3>

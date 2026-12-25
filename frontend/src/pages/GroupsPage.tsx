@@ -4,20 +4,20 @@ import { Link, useNavigate } from "react-router";
 import { errorText } from "../api/client";
 import { createGroup, listGroups } from "../api/groups";
 import type { GroupSummary } from "../api/types";
-import { Button, Card, ErrorMessage, LoadingMessage, TextField } from "../components/ui";
+import { Button, Card, ErrorMessage, LoadError, LoadingMessage, TextField } from "../components/ui";
 import { useApiData } from "../hooks/useApiData";
 
 /** The home page: every group you are in, and a form to start a new one. */
 export function GroupsPage() {
   // listGroups is a plain module function, so it never changes and loads only once.
-  const [groups] = useApiData(listGroups);
+  const [groups, , reload] = useApiData(listGroups);
 
   return (
     <div className="space-y-6">
       <section>
         <h1 className="mb-3 text-2xl font-semibold">Your groups</h1>
         {groups.status === "loading" && <LoadingMessage />}
-        {groups.status === "error" && <ErrorMessage>{groups.message}</ErrorMessage>}
+        {groups.status === "error" && <LoadError message={groups.message} onRetry={reload} />}
         {groups.status === "ready" && <GroupList groups={groups.data} />}
       </section>
       <CreateGroupForm />
@@ -40,10 +40,10 @@ function GroupList({ groups }: { groups: GroupSummary[] }) {
         <li key={group.id}>
           <Link
             to={`/groups/${group.id}`}
-            className="flex items-center justify-between rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 hover:ring-teal-600"
+            className="flex items-center justify-between gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 hover:ring-teal-600"
           >
-            <span className="font-medium">{group.name}</span>
-            <span className="text-sm text-slate-500">{memberCountText(group.member_count)}</span>
+            <span className="min-w-0 font-medium break-words">{group.name}</span>
+            <span className="shrink-0 text-sm text-slate-500">{memberCountText(group.member_count)}</span>
           </Link>
         </li>
       ))}

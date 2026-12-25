@@ -6,7 +6,7 @@ import { scanBill } from "../api/billScan";
 import { errorText } from "../api/client";
 import type { ExpenseInput, GroupDetail, User } from "../api/types";
 import { useCurrentUser } from "../auth/authContext";
-import { Button, ErrorMessage, LoadingMessage, RowButton, SelectField, TextField } from "../components/ui";
+import { Button, Choice, ErrorMessage, LoadingMessage, RowButton, SelectField, TextField } from "../components/ui";
 import { formatRupees } from "../money";
 import {
   addLine,
@@ -231,18 +231,16 @@ function LineFields({ number, line, members, nameOf, onChange, onRemove }: LineF
           onChange={(e) => onChange({ price: e.target.value })}
         />
       </div>
-      <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+      <fieldset className="flex flex-wrap items-center gap-x-4 text-sm">
         <legend className="sr-only">Who shared item {number}</legend>
         {members.map((member) => (
-          <label key={member.id} className="flex items-center gap-2 py-1">
-            <input
-              type="checkbox"
-              className="h-4 w-4 accent-teal-700"
-              checked={line.sharedBy.includes(member.id)}
-              onChange={() => toggle(member.id)}
-            />
-            {capitalised(nameOf(member.id))}
-          </label>
+          <Choice
+            key={member.id}
+            type="checkbox"
+            label={capitalised(nameOf(member.id))}
+            checked={line.sharedBy.includes(member.id)}
+            onChange={() => toggle(member.id)}
+          />
         ))}
         <RowButton className="ml-auto" aria-label={`Remove item ${number}`} onClick={onRemove}>
           Remove
