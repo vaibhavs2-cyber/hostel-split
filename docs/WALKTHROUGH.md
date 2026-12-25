@@ -2180,3 +2180,26 @@ other sites from showing ours inside theirs and tricking people into clicking.
 5. **What is a timing attack?**
    Learning a secret from how long an answer takes. Here: whether an account exists. The cure is to do the same work in
    both cases.
+
+## 25 December — Redis was never connected
+
+The log of the live server showed that every request to Redis had failed since the first day online: "Connection closed
+by server". Nobody noticed, because the app then reads the database, exactly as designed.
+
+**The cause:** Upstash only accepts encrypted connections. Their address starts with `rediss://`, with a second s. With
+`redis://` it hangs up. `config.py` now adds the missing s for every address at `upstash.io`.
+
+**So that it can't stay hidden again:** `describe_redis` in `cache.py` writes one line when the server starts:
+`Redis: connected`, `Redis: not set up` or `Redis: NOT WORKING`. `main.py` calls it in `lifespan`, which FastAPI runs once
+at startup.
+
+### Interview questions
+1. **What is the danger of a good fallback?**
+   It hides the failure. The app kept working, only without its cache. Whatever may fail silently has to be visible
+   somewhere else, for example in the log.
+2. **What is the difference between `redis://` and `rediss://`?**
+   The second one uses TLS, the same encryption as `https`. Without it, the password would cross the internet as
+   plain text.
+3. **Why not check Redis in `/health`?**
+   The hosting service calls `/health` every few seconds, which would use up the free Redis quota. And a server
+   whose cache is down still works, so it should not be restarted for that.

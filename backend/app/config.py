@@ -3,6 +3,7 @@
 import secrets
 from functools import lru_cache
 from typing import Self
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -59,6 +60,10 @@ class Settings(BaseSettings):
         if not url.startswith(("redis://", "rediss://")):
             # Upstash shows an https:// address too, but that is for a different kind of client.
             raise ValueError("REDIS_URL must start with redis:// or rediss://")
+        # Upstash only accepts encrypted connections (rediss, with a second s) and hangs up on all
+        # others. Its example command contains redis:// though, so that is easily copied.
+        if url.startswith("redis://") and (urlsplit(url).hostname or "").endswith(".upstash.io"):
+            return "rediss://" + url.removeprefix("redis://")
         return url
 
     @field_validator("gemini_api_key", mode="before")

@@ -78,6 +78,18 @@ def get_redis() -> Redis | None:
     )
 
 
+def describe_redis(redis: Redis | None) -> str:
+    """One line for the log at startup. Without Redis everything still works, only slower, so
+    nobody would notice from the outside that it is missing."""
+    if redis is None:
+        return "Redis: not set up"
+    try:
+        redis.ping()
+    except RedisError as error:
+        return f"Redis: NOT WORKING, using the database instead: {error}"
+    return "Redis: connected"
+
+
 @lru_cache
 def get_balance_cache() -> BalanceCache:
     """FastAPI dependency."""
