@@ -28,6 +28,10 @@ take about a minute)
   shared each one, and tax is shared in proportion. Nothing is saved before you have checked it
 - Activity: who added, changed or deleted what, and when, also for expenses that are gone
 - CSV export: every expense and payment with each member's share, for Excel or Google Sheets
+- Security: limits on password guessing, sign-ups and bill scans (429 with the time to wait), bcrypt, and a test that
+  checks the permissions of every endpoint
+- Made for phones: large buttons, "Try again" where something could not be loaded, and a note while the free server
+  wakes up
 - Web app: sign up, log in (you stay logged in after a reload), log out; see your groups, create one,
   and add friends to it by email; add, edit and delete expenses with any of the three splits, and see what
   each one means for you; see the balances and the Settle-Up plan, record payments and undo them
@@ -119,6 +123,8 @@ backend/
     balances.py  # balance maths: net balances and who owes whom
     settle_up.py # the Settle-Up plan
     bill_scan.py # reads a photo of a bill with Google's Gemini (optional)
+    rate_limit.py # limits on password guessing, sign-ups and scans
+    guards.py    # size limit and error replies for every endpoint
     cache.py     # finished balances in Redis (optional)
     activity.py  # writes the group's history
     ledger_csv.py # the CSV export

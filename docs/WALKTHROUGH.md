@@ -2034,3 +2034,149 @@ Only 500, 502, 503 and 504 are tried again, because they are trouble on Google's
 4. **Why does every request to another service need a time limit?**
    A service in trouble may not fail, but hang. Without a short limit, one slow request uses up all the time that a
    second try or a backup would have needed. That is what happened here.
+
+
+## Day 18 — A better app on a phone, and on a bad connection
+
+### What was built
+
+- **Try again.** Each part of the group page loads on its own. If one fails, it shows the reason and a "Try again"
+  button, while the other parts keep working. Before, only reloading the whole page helped.
+- **A word about the sleeping server.** If the first reply takes more than five seconds, the page says that the server is
+  waking up and that this can take about a minute.
+- **A safety net.** If a bug makes a page crash, there is a message and a "Start again" button instead of a white page.
+- **Easier to tap.** Buttons, text boxes and tick boxes are at least 44 pixels high. On a tick box, the name counts too.
+- **A hint in an empty group.** While you are its only member, the page links to the form for adding friends.
+
+### How each file works
+
+| File | What it does |
+|---|---|
+| `components/ui.tsx` | New: `LoadError` (message and "Try again") and `Choice` (tick box or round button with its text). |
+| `hooks/useApiData.ts` | It could already load again. New: an error remembers whether it was a 404, "not found". |
+| `components/SlowServerHint.tsx` | Starts a 5-second timer when it appears. If the reply comes first, it is removed, and the timer with it. |
+| `components/ErrorBoundary.tsx` | The safety net around the whole app, installed in `main.tsx`. |
+
+### Why it is done this way
+
+**No "Try again" for a group that doesn't exist.** The answer would be the same. For a lost connection it often helps.
+
+**The hint appears only at the start.** `RequireAuth`, login and signup make the first request of a visit. Once they have
+an answer, the server is awake.
+
+**Why the safety net is a class.** Everything else here is a function. React offers `getDerivedStateFromError` only for
+classes. It catches crashes while a page is being drawn, but not failed requests. Those are normal and handled on the
+page.
+
+**Why 44 pixels?** Apple's guidelines name this as the smallest comfortable size for a finger.
+
+### How the tests build confidence
+
+- `loadErrors.test.tsx` (9): each of the five parts of the group page fails once, and then loads after "Try again".
+- `SlowServerHint.test.tsx` (1) uses a pretend clock, so nobody waits. `ErrorBoundary.test.tsx` (2) draws a component that
+  always crashes.
+- In a real browser with a window 320 pixels wide (the narrowest phones): nothing sticks out at the side, also with a
+  60-letter group name. The size of every button on the group page was measured there.
+
+**Not tested:** a real phone. The browser only pretended to have a small screen.
+
+### Interview questions for Day 18
+1. **What happens if only the expenses can't be loaded?**
+   That part shows the error and "Try again". Balances, payments and members have their own requests and stay usable.
+2. **What is an error boundary, and what does it not catch?**
+   A component that catches crashes while its children are drawn. It doesn't catch errors in click handlers or
+   failed requests.
+3. **Why does `SlowServerHint` return a function from its effect?**
+   React calls it when the component disappears. It cancels the timer, so nothing happens after the page moved on.
+4. **How do you test something that takes five seconds?**
+   With fake timers: the test moves the clock forward itself.
+5. **Why is the text of a tick box inside the `<label>`?**
+   Tapping a label switches its box. So the name is part of the target, and a screen reader reads it with the box.
+
+## Day 19 — The security pass
+
+### What was built
+
+| Danger | Protection |
+|---|---|
+| Guessing somebody's password | 10 tries per email in 15 minutes |
+| Trying one common password on many accounts | 100 logins per internet address in 15 minutes |
+| Filling the database with fake accounts | 50 sign-ups per address in an hour |
+| One person using up the free Gemini quota | 20 bill scans per person in an hour |
+| Sending something huge to fill the memory | Requests over 9 MB are refused before they are read |
+| A new endpoint without a permission check | A test that reads the list of endpoints from the app itself |
+| Foreign code or a copy of the page inside another site | Security headers in `frontend/vercel.json` |
+
+### Three problems that this found
+
+1. **A null character in the login email.** PostgreSQL refuses such text with an error, so the visitor would have got a crash
+   (500) instead of "Incorrect email or password". It is now treated as an email that no account has.
+2. **Half an emoji in a name** (`"\ud800"`) crashed the server. The check did refuse it, but then FastAPI tried to repeat
+   the input in its reply and failed at that.
+3. **A password that was too short came back in the reply**, for the same reason: FastAPI repeats refused input. Our own
+   version of that reply (`app/guards.py`) leaves the input out, which solves both.
+
+### How each file works
+
+- **`app/rate_limit.py`** counts tries. `count()` adds one and raises `TooManyTries` above the limit. The counters are in
+  Redis, where they disappear by themselves when their time is over. If Redis is missing or down, they are in memory.
+- **`app/guards.py`** holds what applies to every endpoint: the size limit, the 429 reply and the 422 reply.
+- **`app/routers/auth.py`** counts *before* it checks the password. The right password sets the email's counter to zero.
+- **`app/security.py`**: `pretend_to_verify` does the slow bcrypt work even if there is no such account.
+
+### Why it is done this way
+
+**Why count before checking?** If we counted afterwards, 100 guesses sent at the same moment would all see "0 so far".
+
+**Why is the right password refused too, once the limit is reached?** Otherwise the limit would be useless: the attacker
+goes on guessing, and the right guess still works.
+
+**Why are the limits per address so high?** A whole hostel can share one internet address. With a limit of 5, one
+forgetful person would lock out everybody.
+
+**Which address is the right one?** On Render, all requests arrive from a proxy, which passes the visitor's address on in a
+header. The well-known one, `X-Forwarded-For`, can be filled in by the visitor, who could then invent a new address
+for every guess. According to people who examined Render, `CF-Connecting-IP` is written by Cloudflare, which stands in
+front of it. Render doesn't promise this. So the name of the header is a setting (`CLIENT_ADDRESS_HEADER`), and the most
+important limit, the one per email, doesn't need an address at all.
+
+**Why does the time matter?** Checking a password takes about a quarter of a second on purpose. If "no such account" came
+back at once, the speed of the answer would reveal who has an account.
+
+**The security headers.** `Content-Security-Policy` tells the browser to run only scripts from our own site. That matters
+because the login token is in `localStorage`, where any script on the page could read it. `frame-ancestors 'none'` stops
+other sites from showing ours inside theirs and tricking people into clicking.
+
+### How the tests build confidence
+
+- `test_authorization.py` asks the app for all its endpoints. Each one must answer 401 without a login, and 404 to someone who
+  isn't in the group. Only four endpoints are on the list of public ones.
+- `test_rate_limit.py` (15) and `test_guards.py` (8). A pretend clock tests the time window, and one test breaks Redis.
+- All tests ran on PostgreSQL as well.
+- In a real browser, with the security headers switched on: 11 wrong logins, then login as someone else, the UPI code and the
+  CSV download. The headers blocked nothing that the app needs.
+
+**Not checked yet:** the live server. There, the address header and the counters in Redis have not been seen working.
+
+### Known limits
+
+- Someone can block your login for 15 minutes by guessing wrongly on purpose. If you are already logged in, you stay
+  logged in. A "forgot password" email would solve this, but the app can't send emails.
+- Signing up with an email that is already used says so. So one can still find out whether an email has an account, but only
+  50 times an hour.
+- A login token works for 24 hours, and logging out only deletes it from the browser.
+- A request that doesn't say how large it is slips past the size limit. Browsers always say it.
+
+### Interview questions for Day 19
+1. **How does your rate limit work?**
+   A counter per email in Redis with an end time. Each try adds one in a single transaction. Above 10 the answer is 429, with
+   the time to wait.
+2. **What happens to it if Redis is down?**
+   It counts in the server's memory. That is weaker with several servers, but better than no limit.
+3. **Why not simply limit by IP address?**
+   Many people share one, and an attacker can have many. It is only the second line of defence.
+4. **How do you make sure that nobody forgets a permission check?**
+   A test goes through the app's own list of endpoints. A new one without a check fails it.
+5. **What is a timing attack?**
+   Learning a secret from how long an answer takes. Here: whether an account exists. The cure is to do the same work in
+   both cases.
