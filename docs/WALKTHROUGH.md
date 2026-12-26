@@ -2206,3 +2206,21 @@ at startup.
 3. **Why not check Redis in `/health`?**
    The hosting service calls `/health` every few seconds, which would use up the free Redis quota. And a server
    whose cache is down still works, so it should not be restarted for that.
+
+## 26 December — Waiting for a sleeping server
+
+The morning check found this: after a quiet night the free server first answers `502` and needs about a minute to wake.
+Whoever opened the app at that moment read "Can't reach the server. Check your connection", although nothing was wrong.
+
+`frontend/src/api/wakeServer.ts` now asks `/health` every 3 seconds until the server answers, for at most 90 seconds, and
+only then sends the real request. `main.tsx` starts this when the page opens, so the server wakes up while the visitor
+is still typing. While the server is awake nothing is asked: every reply is remembered for 10 minutes.
+
+### Interview questions
+1. **Why not just repeat the request that failed?**
+   A failed "add expense" may have arrived, with only its reply lost. Sent twice, it would be added twice. `/health`
+   changes nothing, so it can be repeated safely.
+2. **What does it mean that a request is idempotent?**
+   Doing it twice has the same effect as doing it once. Reading is, adding an expense isn't.
+3. **What happens when three requests start at the same time?**
+   They share one promise, so the server is asked once and all three wait for the same answer.
